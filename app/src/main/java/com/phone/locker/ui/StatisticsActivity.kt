@@ -6,16 +6,21 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.phone.locker.R
 import java.util.Calendar
 
 /**
- * Screen time statistics matched closely to Android Digital Wellbeing:
+ * Screen time dashboard matched closely to Android Digital Wellbeing:
  * queries exact UsageEvents from local midnight (00:00) to now,
- * tracks per-activity state so multi-activity apps (WhatsApp, Chrome, Google)
- * are never dropped on internal navigation, and excludes launchers/System UI.
+ * tracks per-activity state so multi-activity apps are not dropped,
+ * and excludes home launchers and System UI.
  */
 class StatisticsActivity : AppCompatActivity() {
 
@@ -55,27 +60,50 @@ class StatisticsActivity : AppCompatActivity() {
         val totalBlockedTime = prefs.getLong("total_blocked_time", 0L)
         val totalFocusTime = prefs.getLong("total_focus_time", 0L)
 
-        val sb = StringBuilder()
-        sb.append("Today (since 12:00 AM):\n\n")
-        sb.append("Screen time: ${formatDuration(totalScreenTimeMs)}\n")
-        sb.append("Blocked time: ${formatDuration(totalBlockedTime)}\n")
-        sb.append("Focus time: ${formatDuration(totalFocusTime)}\n\n")
-        sb.append("Top apps:\n")
+        findViewById<TextView>(R.id.totalScreenTimeText).text = formatDuration(totalScreenTimeMs)
+        findViewById<TextView>(R.id.focusTimeValueText).text = formatDuration(totalFocusTime)
+        findViewById<TextView>(R.id.blockedTimeValueText).text = formatDuration(totalBlockedTime)
+
+        val container = findViewById<LinearLayout>(R.id.topAppsContainer)
+        val emptyText = findViewById<TextView>(R.id.emptyStatsText)
+        container.removeAllViews()
+
         if (sortedApps.isEmpty()) {
-            sb.append("  No app usage recorded yet today.\n")
-        } else {
-            sortedApps.take(6).forEach { (pkg, durationMs) ->
-                val label = try {
-                    packageManager.getApplicationInfo(pkg, 0)
-                        .loadLabel(packageManager).toString()
-                } catch (e: Exception) {
-                    pkg
-                }
-                sb.append("  • $label: ${formatDuration(durationMs)}\n")
-            }
+            emptyText.visibility = View.VISIBLE
+            return
         }
 
-        findViewById<TextView>(R.id.statsSummary).text = sb.toString()
+        emptyText.visibility = View.GONE
+        val maxDuration = sortedApps.first().value.coerceAtLeast(1L)
+        val inflater = LayoutInflater.from(this)
+
+        sortedApps.forEach { (pkg, durationMs) ->
+            val row = inflater.inflate(R.layout.item_stat_app_row, container, false)
+            val iconView = row.findViewById<ImageView>(R.id.statAppIcon)
+            val nameView = row.findViewById<TextView>(R.id.statAppName)
+            val durationView = row.findViewById<TextView>(R.id.statAppDuration)
+            val progressBar = row.findViewById<ProgressBar>(R.id.statAppBar)
+
+            val label = try {
+                packageManager.getApplicationInfo(pkg, 0)
+                    .loadLabel(packageManager).toString()
+            } catch (e: Exception) {
+                pkg
+            }
+
+            try {
+                iconView.setImageDrawable(packageManager.getApplicationIcon(pkg))
+            } catch (e: Exception) {
+                iconView.setImageResource(R.mipmap.ic_launcher)
+            }
+
+            nameView.text = label
+            durationView.text = formatDuration(durationMs)
+            progressBar.progress = ((durationMs.toDouble() / maxDuration.toDouble()) * 100.0)
+                .toInt().coerceIn(2, 100)
+
+            container.addView(row)
+        }
     }
 
     private fun queryExactTodayUsage(
@@ -84,9 +112,7 @@ class StatisticsActivity : AppCompatActivity() {
         excludedPackages: Set<String>
     ): Map<String, Long> {
         val totals = mutableMapOf<String, Long>()
-        // Per package: currently resumed activity class names
         val openActivities = mutableMapOf<String, MutableSet<String>>()
-        // Per package: timestamp when the package transitioned from 0 -> 1 resumed activities
         val pkgSessionStart = mutableMapOf<String, Long>()
 
         val events = try {
@@ -141,7 +167,6 @@ class StatisticsActivity : AppCompatActivity() {
             }
         }
 
-        // Count any currently open app session up to now
         pkgSessionStart.keys.toList().forEach { openPkg ->
             closePackageSession(openPkg, endTime)
         }
@@ -172,13 +197,13 @@ class StatisticsActivity : AppCompatActivity() {
     }
 
     private fun formatDuration(ms: Long): String {
-        if (ms <= 0) return "0s"
+        if (ms <= 0) return "0m"
         val totalSeconds = ms / 1000
         val s = totalSeconds % 60
         val m = (totalSeconds / 60) % 60
         val h = totalSeconds / 3600
         return when {
-            h > 0 -> "${h}h ${m}m ${s}s"
+            h > 0 -> "${h}h ${m}m"
             m > 0 -> "${m}m ${s}s"
             else -> "${s}s"
         }

@@ -23,18 +23,28 @@ import java.net.URLEncoder
 
 /**
  * Play-Protect-safe built-in Study Browser.
- * Only loads domains on the user's whitelist (no AccessibilityService required).
+ * - Always opens to https://www.google.com
+ * - Home button returns straight to the app home screen
+ * - Permanently bans youtube.com / youtu.be
+ * - Locks adding/removing sites while a focus session is active
  */
 class StudyBrowserActivity : AppCompatActivity() {
 
     companion object {
         private const val KEY_STUDY_SITES = "study_browser_sites"
+        private const val HOME_URL = "https://www.google.com"
         private val DEFAULT_SITES = setOf(
+            "google.com",
             "wikipedia.org",
             "khanacademy.org",
             "ncert.nic.in",
             "docs.google.com",
             "scholar.google.com"
+        )
+        private val BANNED_DOMAINS = setOf(
+            "youtube.com",
+            "youtu.be",
+            "youtube-nocookie.com"
         )
     }
 
@@ -54,6 +64,7 @@ class StudyBrowserActivity : AppCompatActivity() {
         webView = findViewById(R.id.studyWebView)
         urlInput = findViewById(R.id.urlInput)
         progressBar = findViewById(R.id.browserProgress)
+        val homeBtn = findViewById<ImageButton>(R.id.btnBrowserHome)
         val backBtn = findViewById<ImageButton>(R.id.btnBrowserBack)
         val manageSitesBtn = findViewById<MaterialButton>(R.id.btnManageSites)
 
@@ -79,12 +90,20 @@ class StudyBrowserActivity : AppCompatActivity() {
                 request: WebResourceRequest?
             ): Boolean {
                 val url = request?.url?.toString() ?: return false
+                if (isBannedUrl(url)) {
+                    Toast.makeText(
+                        this@StudyBrowserActivity,
+                        "YouTube is permanently blocked in Study Browser.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    return true
+                }
                 return if (isAllowedUrl(url)) {
                     false
                 } else {
                     Toast.makeText(
                         this@StudyBrowserActivity,
-                        "Blocked: add this site in \"Sites\" to allow it.",
+                        "Blocked: only whitelisted study sites are allowed.",
                         Toast.LENGTH_SHORT
                     ).show()
                     true
@@ -108,6 +127,10 @@ class StudyBrowserActivity : AppCompatActivity() {
             }
         }
 
+        homeBtn.setOnClickListener {
+            finish()
+        }
+
         backBtn.setOnClickListener {
             if (webView.canGoBack()) {
                 webView.goBack()
@@ -120,8 +143,8 @@ class StudyBrowserActivity : AppCompatActivity() {
             showManageSitesDialog()
         }
 
-        val initialDomain = getAllowedSites().sorted().firstOrNull() ?: "wikipedia.org"
-        webView.loadUrl("https://$initialDomain")
+        // Always open google.com as the first page
+        webView.loadUrl(HOME_URL)
     }
 
     private fun navigateTo(input: String) {
@@ -131,8 +154,16 @@ class StudyBrowserActivity : AppCompatActivity() {
             input.contains(".") && !input.contains(" ") -> "https://$input"
             else -> {
                 val encoded = URLEncoder.encode(input, "UTF-8")
-                "https://en.wikipedia.org/wiki/Special:Search?search=$encoded"
+                "https://www.google.com/search?q=$encoded"
             }
+        }
+        if (isBannedUrl(url)) {
+            Toast.makeText(
+                this,
+                "YouTube is permanently blocked in Study Browser.",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
         }
         if (isAllowedUrl(url)) {
             webView.loadUrl(url)
@@ -145,7 +176,15 @@ class StudyBrowserActivity : AppCompatActivity() {
         }
     }
 
+    private fun isBannedUrl(url: String): Boolean {
+        val host = Uri.parse(url).host?.lowercase() ?: return false
+        return BANNED_DOMAINS.any { banned ->
+            host == banned || host.endsWith(".$banned")
+        }
+    }
+
     private fun isAllowedUrl(url: String): Boolean {
+        if (isBannedUrl(url)) return false
         val host = Uri.parse(url).host?.lowercase() ?: return false
         return getAllowedSites().any { domain ->
             host == domain || host.endsWith(".$domain")
@@ -154,21 +193,40 @@ class StudyBrowserActivity : AppCompatActivity() {
 
     private fun getAllowedSites(): Set<String> {
         val saved = prefs.getStringSet(KEY_STUDY_SITES, null)
-        return if (saved.isNullOrEmpty()) DEFAULT_SITES else saved
+        val merged = if (saved.isNullOrEmpty()) DEFAULT_SITES.toMutableSet() else saved.toMutableSet()
+        // Always include google.com and never allow banned domains
+        merged.add("google.com")
+        merged.removeAll { site -> BANNED_DOMAINS.any { b -> site == b || site.endsWith(".$b") } }
+        return merged
     }
 
     private fun saveAllowedSites(sites: Set<String>) {
         prefs.edit().putStringSet(KEY_STUDY_SITES, sites).apply()
     }
 
+    private fun isSessionActive(): Boolean {
+        val sessionId = prefs.getString("active_session_id", null) ?: return false
+        val end = prefs.getLong("session_end_$sessionId", 0L)
+        return end == Long.MAX_VALUE || System.currentTimeMillis() < end
+    }
+
     private fun showManageSitesDialog() {
         val sites = getAllowedSites().sorted().toMutableList()
         val display = sites.toTypedArray()
+        val locked = isSessionActive()
 
-        AlertDialog.Builder(this)
-            .setTitle("Allowed Study Sites")
+        val builder = AlertDialog.Builder(this)
+            .setTitle(if (locked) "Allowed Sites (Locked during Focus)" else "Allowed Study Sites")
             .setItems(display) { _, which ->
+                if (locked) {
+                    Toast.makeText(this, "Cannot edit sites while a focus session is active.", Toast.LENGTH_SHORT).show()
+                    return@setItems
+                }
                 val selected = sites[which]
+                if (selected == "google.com") {
+                    Toast.makeText(this, "google.com is always allowed.", Toast.LENGTH_SHORT).show()
+                    return@setItems
+                }
                 if (sites.size <= 1) {
                     Toast.makeText(this, "Keep at least one study site.", Toast.LENGTH_SHORT).show()
                     return@setItems
@@ -183,12 +241,21 @@ class StudyBrowserActivity : AppCompatActivity() {
                     .setNegativeButton("Cancel", null)
                     .show()
             }
-            .setPositiveButton("Add Site") { _, _ -> showAddSiteDialog() }
             .setNegativeButton("Close", null)
-            .show()
+
+        if (!locked) {
+            builder.setPositiveButton("Add Site") { _, _ -> showAddSiteDialog() }
+        }
+
+        builder.show()
     }
 
     private fun showAddSiteDialog() {
+        if (isSessionActive()) {
+            Toast.makeText(this, "Cannot add sites while a focus session is active.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 24, 48, 8)
@@ -211,6 +278,10 @@ class StudyBrowserActivity : AppCompatActivity() {
                     .substringBefore("/")
                 if (normalized.isEmpty() || !normalized.contains(".")) {
                     Toast.makeText(this, "Enter a valid domain (e.g. wikipedia.org)", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                if (BANNED_DOMAINS.any { b -> normalized == b || normalized.endsWith(".$b") }) {
+                    Toast.makeText(this, "youtube.com is permanently blocked in Study Browser.", Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 val updated = getAllowedSites().toMutableSet().apply { add(normalized) }

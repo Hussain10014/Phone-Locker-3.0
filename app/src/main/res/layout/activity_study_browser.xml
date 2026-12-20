@@ -16,9 +16,18 @@
         android:background="@color/primary_light">
 
         <ImageButton
+            android:id="@+id/btnBrowserHome"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:src="@drawable/ic_home_24"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="App Home"
+            android:tint="@color/primary_dark" />
+
+        <ImageButton
             android:id="@+id/btnBrowserBack"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
             android:src="@android:drawable/ic_media_previous"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:contentDescription="Back"
@@ -29,12 +38,12 @@
             android:layout_width="0dp"
             android:layout_height="40dp"
             android:layout_weight="1"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="4dp"
             android:layout_marginEnd="6dp"
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
             android:background="@color/white"
-            android:hint="Search Wikipedia or enter site..."
+            android:hint="Search Google or enter site..."
             android:textColor="@color/text_primary"
             android:textColorHint="@color/text_secondary"
             android:textSize="14sp"
