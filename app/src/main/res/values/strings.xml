@@ -40,4 +40,6 @@
     <string name="join_group_button">Join Group</string>
     <string name="groups_desc">Invite friends and compete on focus hours!</string>
     <string name="stats_desc">Statistics are based on Usage Stats permission. Data resets when you clear app data.</string>
+    <string name="accessibility_service_label">Phone Locker Shorts &amp; Reels Blocker</string>
+    <string name="accessibility_service_desc">Optional service that detects and closes YouTube Shorts and Instagram Reels when enabled in Phone Locker Settings. Only inspects YouTube and Instagram.</string>
 </resources>
