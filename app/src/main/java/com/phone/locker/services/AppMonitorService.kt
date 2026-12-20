@@ -100,14 +100,45 @@ class AppMonitorService : Service() {
         // Only check during an active session
         val sessionId = prefs.getString("active_session_id", null) ?: return
         val sessionEnd = prefs.getLong("session_end_$sessionId", 0L)
+        val mode = prefs.getString("session_mode_$sessionId", "timer") ?: "timer"
+        val now = System.currentTimeMillis()
 
-        if (System.currentTimeMillis() >= sessionEnd) {
-            // Session finished - clean up
+        // In Pomodoro mode, automatically advance between Focus and Break and pause blocking during breaks
+        if (mode == "pomodoro") {
+            val isBreak = prefs.getBoolean("pomodoro_is_break_$sessionId", false)
+            if (now >= sessionEnd) {
+                val focusMs = prefs.getLong("pomodoro_focus_ms_$sessionId", 25 * 60 * 1000L)
+                val breakMs = prefs.getLong("pomodoro_break_ms_$sessionId", 5 * 60 * 1000L)
+                val round = prefs.getInt("pomodoro_round_$sessionId", 1)
+                if (!isBreak) {
+                    val prev = prefs.getLong("total_focus_time", 0L)
+                    prefs.edit()
+                        .putLong("total_focus_time", prev + focusMs)
+                        .putBoolean("pomodoro_is_break_$sessionId", true)
+                        .putLong("session_end_$sessionId", now + breakMs)
+                        .apply()
+                    return
+                } else {
+                    prefs.edit()
+                        .putBoolean("pomodoro_is_break_$sessionId", false)
+                        .putInt("pomodoro_round_$sessionId", round + 1)
+                        .putLong("session_end_$sessionId", now + focusMs)
+                        .apply()
+                }
+            } else if (isBreak) {
+                return
+            }
+        } else if (now >= sessionEnd) {
+            // Session finished - record focus time and clean up
+            val started = prefs.getLong("session_start_$sessionId", now)
+            val prev = prefs.getLong("total_focus_time", 0L)
             prefs.edit()
+                .putLong("total_focus_time", prev + (now - started).coerceAtLeast(0L))
                 .remove("active_session_id")
                 .remove("session_end_$sessionId")
                 .remove("session_start_$sessionId")
                 .remove("session_strict_$sessionId")
+                .remove("session_mode_$sessionId")
                 .apply()
             return
         }

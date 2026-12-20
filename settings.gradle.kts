@@ -14,5 +14,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Phone Locker 2.0"
+rootProject.name = "Phone Locker 3.0"
 include(":app")

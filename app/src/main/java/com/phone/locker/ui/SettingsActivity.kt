@@ -5,11 +5,11 @@ import android.os.Bundle
 import android.widget.Switch
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import com.phone.locker.PhoneLockerApp
 import com.phone.locker.R
 
 /**
- * Settings page for preferences like themes, strict mode toggle,
- * YouTube blocks, etc.
+ * Settings page for preferences like Strict Mode and Light/Dark/System theme.
  */
 class SettingsActivity : AppCompatActivity() {
 
@@ -22,33 +22,30 @@ class SettingsActivity : AppCompatActivity() {
         setContentView(R.layout.activity_settings)
 
         val strictToggle = findViewById<Switch>(R.id.toggleStrict)
-        val youtubeReelsToggle = findViewById<Switch>(R.id.toggleYouTubeShorts)
-        val instagramReelsToggle = findViewById<Switch>(R.id.toggleInstagramReels)
         val themeText = findViewById<TextView>(R.id.themeText)
 
-        // Load current settings
         strictToggle.isChecked = prefs.getBoolean("strict_mode", false)
-        youtubeReelsToggle.isChecked = prefs.getBoolean("block_youtube_shorts", true)
-        instagramReelsToggle.isChecked = prefs.getBoolean("block_instagram_reels", true)
-
         strictToggle.setOnCheckedChangeListener { _, isChecked ->
             prefs.edit().putBoolean("strict_mode", isChecked).apply()
         }
 
-        youtubeReelsToggle.setOnCheckedChangeListener { _, isChecked ->
-            prefs.edit().putBoolean("block_youtube_shorts", isChecked).apply()
-        }
-
-        instagramReelsToggle.setOnCheckedChangeListener { _, isChecked ->
-            prefs.edit().putBoolean("block_instagram_reels", isChecked).apply()
-        }
+        val currentTheme = prefs.getInt("theme_index", PhoneLockerApp.THEME_SYSTEM)
+        themeText.text = getThemeLabel(currentTheme)
 
         themeText.setOnClickListener {
-            // Cycle through themes
-            val current = prefs.getInt("theme_index", 0)
-            val next = (current + 1) % 3 // light, dark, oled
+            val current = prefs.getInt("theme_index", PhoneLockerApp.THEME_SYSTEM)
+            val next = (current + 1) % 3
             prefs.edit().putInt("theme_index", next).apply()
-            recreate()
+            themeText.text = getThemeLabel(next)
+            PhoneLockerApp.applyTheme(next)
+        }
+    }
+
+    private fun getThemeLabel(themeIndex: Int): String {
+        return when (themeIndex) {
+            PhoneLockerApp.THEME_LIGHT -> "Light mode (tap to change)"
+            PhoneLockerApp.THEME_DARK -> "Dark mode (tap to change)"
+            else -> "System default (tap to change)"
         }
     }
 }

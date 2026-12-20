@@ -60,70 +60,6 @@
 
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- YouTube Shorts -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="2dp"
-            android:layout_marginBottom="12dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/youtube_study_mode"
-                    android:textSize="16sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/primary_dark"
-                    android:layout_marginBottom="8dp" />
-
-                <Switch
-                    android:id="@+id/toggleYouTubeShorts"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Block YouTube Shorts entirely" />
-            </LinearLayout>
-
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- Instagram Reels -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="2dp"
-            android:layout_marginBottom="12dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                    <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Instagram / Reels Blocking"
-                    android:textSize="16sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/primary_dark"
-                    android:layout_marginBottom="8dp" />
-
-                <Switch
-                    android:id="@+id/toggleInstagramReels"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Block Instagram Reels and Stories" />
-            </LinearLayout>
-
-        </com.google.android.material.card.MaterialCardView>
-
         <!-- Theme -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
@@ -154,7 +90,8 @@
                     android:background="?android:attr/selectableItemBackground"
                     android:gravity="center_vertical"
                     android:padding="12dp"
-                    android:text="Light mode (tap to change)"
+                    android:text="System default (tap to change)"
+                    android:textColor="@color/text_primary"
                     android:textSize="16sp" />
             </LinearLayout>
 

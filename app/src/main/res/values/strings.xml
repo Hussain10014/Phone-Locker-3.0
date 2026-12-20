@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Phone Locker 2.0</string>
+    <string name="app_name">Phone Locker 3.0</string>
     <string name="notification_channel_name">App Monitor</string>
     <string name="notification_channel_desc">Monitors app usage for blocking</string>
     <string name="monitoring_active">Monitoring app usage…</string>

@@ -19,7 +19,7 @@
             android:textStyle="bold"
             android:textColor="@color/primary_dark"
             android:gravity="center"
-            android:layout_marginBottom="24dp" />
+            android:layout_marginBottom="20dp" />
 
         <RadioGroup
             android:id="@+id/modeGroup"
@@ -50,10 +50,20 @@
                 android:text="@string/stopwatch_mode" />
         </RadioGroup>
 
-        <com.google.android.material.textfield.TextInputLayout
+        <TextView
+            android:id="@+id/modeDescriptionText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="8dp"
+            android:text="Single countdown timer — blocks selected apps until time runs out."
+            android:textSize="13sp"
+            android:textColor="@color/text_secondary" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/durationLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
             android:hint="@string/minutes_hint">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -62,6 +72,22 @@
                 android:layout_height="wrap_content"
                 android:inputType="number"
                 android:text="25" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/breakDurationLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:hint="Break duration (minutes)"
+            android:visibility="gone">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/breakDurationInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:text="5" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <androidx.appcompat.widget.SwitchCompat
@@ -88,15 +114,31 @@
             android:textSize="18sp" />
 
         <TextView
+            android:id="@+id/phaseBadgeText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="32dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
+            android:background="@color/primary_light"
+            android:textColor="@color/primary_dark"
+            android:textStyle="bold"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <TextView
             android:id="@+id/sessionClock"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="40dp"
+            android:layout_marginTop="20dp"
             android:fontFamily="monospace"
             android:gravity="center"
             android:text="00:00:00"
             android:textColor="@color/primary_dark"
-            android:textSize="52sp"
+            android:textSize="48sp"
             android:visibility="gone" />
 
         <Button

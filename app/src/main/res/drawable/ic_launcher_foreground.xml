@@ -1,9 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!-- Crisp white shield outline (centered in 72dp adaptive safe zone) -->
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M54,24C37.4,24 24,37.4 24,54s13.4,30 30,30 30,-13.4 30,-30S70.6,24 54,24zM57,51h-6v-14h6v14zM57,63h-6v-6h6v6z"/>
+        android:pathData="M54,25 L77,34.5 L77,53 C77,67.5 67.2,78.8 54,83 C40.8,78.8 31,67.5 31,53 L31,34.5 Z"
+        android:fillColor="#26FFFFFF"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round" />
+
+    <!-- Padlock shackle -->
+    <path
+        android:pathData="M45.5,51 L45.5,45 C45.5,40.3 49.3,36.5 54,36.5 C58.7,36.5 62.5,40.3 62.5,45 L62.5,51"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4"
+        android:strokeLineCap="round" />
+
+    <!-- Padlock body -->
+    <path
+        android:pathData="M43,51 L65,51 C66.7,51 68,52.3 68,54 L68,66 C68,67.7 66.7,69 65,69 L43,69 C41.3,69 40,67.7 40,66 L40,54 C40,52.3 41.3,51 43,51 Z"
+        android:fillColor="#FFFFFFFF" />
+
+    <!-- Keyhole -->
+    <path
+        android:pathData="M54,56.5 A2.8,2.8 0 1,1 53.99,56.5 Z"
+        android:fillColor="#1B5E20" />
+    <path
+        android:pathData="M52.5,60 L55.5,60 L56,65 L52,65 Z"
+        android:fillColor="#1B5E20" />
+
 </vector>

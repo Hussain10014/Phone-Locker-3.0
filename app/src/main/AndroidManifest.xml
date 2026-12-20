@@ -13,6 +13,7 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
 
     <application
+        android:name=".PhoneLockerApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extractor_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -60,12 +61,6 @@
         <!-- Settings Activity -->
         <activity
             android:name=".ui.SettingsActivity"
-            android:exported="false"
-            android:theme="@style/Theme.PhoneLocker.AppCompat" />
-
-        <!-- YouTube Whitelist Activity -->
-        <activity
-            android:name=".ui.YouTubeChannelsActivity"
             android:exported="false"
             android:theme="@style/Theme.PhoneLocker.AppCompat" />
 
