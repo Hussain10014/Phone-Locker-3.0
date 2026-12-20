@@ -25,7 +25,8 @@ import java.net.URLEncoder
  * Play-Protect-safe built-in Study Browser.
  * - Always opens to https://www.google.com
  * - Home button returns straight to the app home screen
- * - Permanently bans youtube.com / youtu.be
+ * - Allows YouTube while blocking YouTube Shorts (/shorts) — including SPA navigation
+ * - Also blocks Instagram Reels (/reel, /reels) if instagram.com is whitelisted
  * - Locks adding/removing sites while a focus session is active
  */
 class StudyBrowserActivity : AppCompatActivity() {
@@ -35,17 +36,31 @@ class StudyBrowserActivity : AppCompatActivity() {
         private const val HOME_URL = "https://www.google.com"
         private val DEFAULT_SITES = setOf(
             "google.com",
+            "youtube.com",
+            "youtu.be",
             "wikipedia.org",
             "khanacademy.org",
             "ncert.nic.in",
             "docs.google.com",
             "scholar.google.com"
         )
-        private val BANNED_DOMAINS = setOf(
-            "youtube.com",
-            "youtu.be",
-            "youtube-nocookie.com"
-        )
+
+        private const val YOUTUBE_HIDE_SHORTS_JS = """
+            (function() {
+                if (window.__plShortsBlocker) return;
+                window.__plShortsBlocker = true;
+                var style = document.createElement('style');
+                style.textContent = [
+                    'ytm-reel-shelf-renderer',
+                    'ytm-shorts-lockup-view-model',
+                    'ytm-shorts-lockup-view-model-v2',
+                    'ytm-pivot-bar-item-renderer:has(a[href^="/shorts"])',
+                    'ytm-pivot-bar-item-renderer .pivot-shorts',
+                    'a[href^="/shorts"]'
+                ].join(',') + ' { display: none !important; }';
+                (document.head || document.documentElement).appendChild(style);
+            })();
+        """
     }
 
     private val prefs by lazy {
@@ -55,6 +70,7 @@ class StudyBrowserActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var urlInput: EditText
     private lateinit var progressBar: ProgressBar
+    private var lastShortsToastMs = 0L
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -90,12 +106,8 @@ class StudyBrowserActivity : AppCompatActivity() {
                 request: WebResourceRequest?
             ): Boolean {
                 val url = request?.url?.toString() ?: return false
-                if (isBannedUrl(url)) {
-                    Toast.makeText(
-                        this@StudyBrowserActivity,
-                        "YouTube is permanently blocked in Study Browser.",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                if (isBlockedShortOrReel(url)) {
+                    showBlockedShortToast(url)
                     return true
                 }
                 return if (isAllowedUrl(url)) {
@@ -110,10 +122,33 @@ class StudyBrowserActivity : AppCompatActivity() {
                 }
             }
 
+            override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
+                super.doUpdateVisitedHistory(view, url, isReload)
+                if (url.isNullOrEmpty()) return
+                // Catches SPA navigation (e.g. tapping a YouTube Short without a full page reload)
+                if (isBlockedShortOrReel(url)) {
+                    showBlockedShortToast(url)
+                    view?.stopLoading()
+                    if (view?.canGoBack() == true) {
+                        view.goBack()
+                    } else {
+                        view?.loadUrl(if (isYouTubeHost(url)) "https://m.youtube.com" else HOME_URL)
+                    }
+                    return
+                }
+                urlInput.setText(url)
+                if (isYouTubeHost(url)) {
+                    view?.evaluateJavascript(YOUTUBE_HIDE_SHORTS_JS, null)
+                }
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 if (!url.isNullOrEmpty()) {
                     urlInput.setText(url)
+                    if (isYouTubeHost(url)) {
+                        view?.evaluateJavascript(YOUTUBE_HIDE_SHORTS_JS, null)
+                    }
                 }
             }
         }
@@ -157,12 +192,8 @@ class StudyBrowserActivity : AppCompatActivity() {
                 "https://www.google.com/search?q=$encoded"
             }
         }
-        if (isBannedUrl(url)) {
-            Toast.makeText(
-                this,
-                "YouTube is permanently blocked in Study Browser.",
-                Toast.LENGTH_SHORT
-            ).show()
+        if (isBlockedShortOrReel(url)) {
+            showBlockedShortToast(url)
             return
         }
         if (isAllowedUrl(url)) {
@@ -176,15 +207,43 @@ class StudyBrowserActivity : AppCompatActivity() {
         }
     }
 
-    private fun isBannedUrl(url: String): Boolean {
+    private fun isYouTubeHost(url: String): Boolean {
         val host = Uri.parse(url).host?.lowercase() ?: return false
-        return BANNED_DOMAINS.any { banned ->
-            host == banned || host.endsWith(".$banned")
+        return host == "youtube.com" || host.endsWith(".youtube.com") || host == "youtu.be"
+    }
+
+    private fun isBlockedShortOrReel(url: String): Boolean {
+        val uri = Uri.parse(url)
+        val host = uri.host?.lowercase() ?: return false
+        val path = uri.path?.lowercase() ?: ""
+
+        // YouTube Shorts: /shorts or /shorts/<id>
+        if ((host == "youtube.com" || host.endsWith(".youtube.com")) &&
+            (path == "/shorts" || path.startsWith("/shorts/"))
+        ) {
+            return true
         }
+
+        // Instagram Reels: /reels, /reels/<id>, /reel/<id>
+        if ((host == "instagram.com" || host.endsWith(".instagram.com")) &&
+            (path == "/reels" || path.startsWith("/reels/") || path == "/reel" || path.startsWith("/reel/"))
+        ) {
+            return true
+        }
+
+        return false
+    }
+
+    private fun showBlockedShortToast(url: String) {
+        val now = System.currentTimeMillis()
+        if (now - lastShortsToastMs < 1200L) return
+        lastShortsToastMs = now
+        val label = if (url.contains("instagram", ignoreCase = true)) "Instagram Reels" else "YouTube Shorts"
+        Toast.makeText(this, "$label are blocked in Study Browser.", Toast.LENGTH_SHORT).show()
     }
 
     private fun isAllowedUrl(url: String): Boolean {
-        if (isBannedUrl(url)) return false
+        if (isBlockedShortOrReel(url)) return false
         val host = Uri.parse(url).host?.lowercase() ?: return false
         return getAllowedSites().any { domain ->
             host == domain || host.endsWith(".$domain")
@@ -194,9 +253,9 @@ class StudyBrowserActivity : AppCompatActivity() {
     private fun getAllowedSites(): Set<String> {
         val saved = prefs.getStringSet(KEY_STUDY_SITES, null)
         val merged = if (saved.isNullOrEmpty()) DEFAULT_SITES.toMutableSet() else saved.toMutableSet()
-        // Always include google.com and never allow banned domains
         merged.add("google.com")
-        merged.removeAll { site -> BANNED_DOMAINS.any { b -> site == b || site.endsWith(".$b") } }
+        merged.add("youtube.com")
+        merged.add("youtu.be")
         return merged
     }
 
@@ -223,8 +282,8 @@ class StudyBrowserActivity : AppCompatActivity() {
                     return@setItems
                 }
                 val selected = sites[which]
-                if (selected == "google.com") {
-                    Toast.makeText(this, "google.com is always allowed.", Toast.LENGTH_SHORT).show()
+                if (selected == "google.com" || selected == "youtube.com" || selected == "youtu.be") {
+                    Toast.makeText(this, "$selected is always allowed (Shorts stay blocked).", Toast.LENGTH_SHORT).show()
                     return@setItems
                 }
                 if (sites.size <= 1) {
@@ -261,7 +320,7 @@ class StudyBrowserActivity : AppCompatActivity() {
             setPadding(48, 24, 48, 8)
         }
         val input = EditText(this).apply {
-            hint = "e.g. physicswallah.live or geeksforgeeks.org"
+            hint = "e.g. physicswallah.live or instagram.com"
             isSingleLine = true
         }
         container.addView(input)
@@ -278,10 +337,6 @@ class StudyBrowserActivity : AppCompatActivity() {
                     .substringBefore("/")
                 if (normalized.isEmpty() || !normalized.contains(".")) {
                     Toast.makeText(this, "Enter a valid domain (e.g. wikipedia.org)", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                if (BANNED_DOMAINS.any { b -> normalized == b || normalized.endsWith(".$b") }) {
-                    Toast.makeText(this, "youtube.com is permanently blocked in Study Browser.", Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 val updated = getAllowedSites().toMutableSet().apply { add(normalized) }
