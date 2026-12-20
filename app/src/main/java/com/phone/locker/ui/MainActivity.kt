@@ -51,6 +51,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnStatistics).setOnClickListener {
             startActivity(Intent(this, StatisticsActivity::class.java))
         }
+        findViewById<Button>(R.id.btnStudyBrowser).setOnClickListener {
+            startActivity(Intent(this, StudyBrowserActivity::class.java))
+        }
         findViewById<Button>(R.id.btnGroups).setOnClickListener {
             startActivity(Intent(this, FocusGroupsActivity::class.java))
         }

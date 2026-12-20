@@ -82,6 +82,12 @@
             android:exported="false"
             android:theme="@style/Theme.PhoneLocker.AppCompat" />
 
+        <!-- Built-in Whitelist Study Browser -->
+        <activity
+            android:name=".ui.StudyBrowserActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PhoneLocker.AppCompat" />
+
         <!-- Foreground service that watches the foreground app via UsageStats -->
         <service
             android:name=".services.AppMonitorService"

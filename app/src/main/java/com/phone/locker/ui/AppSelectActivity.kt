@@ -11,6 +11,7 @@ import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.CheckBox
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
@@ -18,7 +19,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.phone.locker.R
 
 /**
- * Shows all installed apps with uniform icons and checkboxes.
+ * Shows all installed apps with uniform icons, Select All toggle, and checkboxes.
  * Checked apps are blocked during focus sessions.
  * Changes are locked while a focus session is active.
  */
@@ -35,6 +36,9 @@ class AppSelectActivity : AppCompatActivity() {
     }
 
     private lateinit var lockedBanner: TextView
+    private lateinit var selectAllCheckBox: CheckBox
+    private lateinit var apps: List<AppEntry>
+    private lateinit var blocked: MutableSet<String>
     private var adapter: ArrayAdapter<AppEntry>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,9 +46,12 @@ class AppSelectActivity : AppCompatActivity() {
         setContentView(R.layout.activity_app_select)
 
         lockedBanner = findViewById(R.id.lockedBannerText)
+        selectAllCheckBox = findViewById(R.id.selectAllCheckBox)
+        val selectAllRow = findViewById<LinearLayout>(R.id.selectAllRow)
         val listView = findViewById<ListView>(R.id.appList)
-        val apps = loadInstalledApps()
-        val blocked = (prefs.getStringSet("blocked_apps", emptySet()) ?: emptySet()).toMutableSet()
+
+        apps = loadInstalledApps()
+        blocked = (prefs.getStringSet("blocked_apps", emptySet()) ?: emptySet()).toMutableSet()
 
         adapter = object : ArrayAdapter<AppEntry>(this, 0, apps) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
@@ -70,6 +77,27 @@ class AppSelectActivity : AppCompatActivity() {
 
         listView.adapter = adapter
 
+        selectAllRow.setOnClickListener {
+            if (isSessionActive()) {
+                Toast.makeText(
+                    this,
+                    "Focus session is active — end the session to change blocked apps.",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@setOnClickListener
+            }
+
+            val allSelected = apps.isNotEmpty() && apps.all { it.packageName in blocked }
+            if (allSelected) {
+                apps.forEach { blocked.remove(it.packageName) }
+            } else {
+                apps.forEach { blocked.add(it.packageName) }
+            }
+            prefs.edit().putStringSet("blocked_apps", blocked.toSet()).apply()
+            updateSelectAllState()
+            adapter?.notifyDataSetChanged()
+        }
+
         listView.setOnItemClickListener { _, view, position, _ ->
             if (isSessionActive()) {
                 Toast.makeText(
@@ -90,19 +118,28 @@ class AppSelectActivity : AppCompatActivity() {
                 checkBox.isChecked = true
             }
             prefs.edit().putStringSet("blocked_apps", blocked.toSet()).apply()
+            updateSelectAllState()
         }
 
         updateLockState()
+        updateSelectAllState()
     }
 
     override fun onResume() {
         super.onResume()
         updateLockState()
+        updateSelectAllState()
         adapter?.notifyDataSetChanged()
     }
 
     private fun updateLockState() {
-        lockedBanner.visibility = if (isSessionActive()) View.VISIBLE else View.GONE
+        val active = isSessionActive()
+        lockedBanner.visibility = if (active) View.VISIBLE else View.GONE
+        selectAllCheckBox.alpha = if (active) 0.45f else 1.0f
+    }
+
+    private fun updateSelectAllState() {
+        selectAllCheckBox.isChecked = apps.isNotEmpty() && apps.all { it.packageName in blocked }
     }
 
     private fun isSessionActive(): Boolean {
@@ -113,8 +150,8 @@ class AppSelectActivity : AppCompatActivity() {
 
     private fun loadInstalledApps(): List<AppEntry> {
         val pm = packageManager
-        val apps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
-        return apps
+        val installed = pm.getInstalledApplications(PackageManager.GET_META_DATA)
+        return installed
             .filter { it.flags and ApplicationInfo.FLAG_SYSTEM == 0 && it.packageName != packageName }
             .map {
                 AppEntry(
