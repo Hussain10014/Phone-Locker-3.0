@@ -16,6 +16,7 @@ import androidx.appcompat.widget.SwitchCompat
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.phone.locker.R
+import com.phone.locker.ScheduleHelper
 import com.phone.locker.services.AppMonitorService
 
 /**
@@ -63,15 +64,19 @@ class MainActivity : AppCompatActivity() {
 
         // Monitor switch
         val monitorSwitch = findViewById<SwitchCompat>(R.id.switchMonitor)
-        val activeSession = prefs.getString("active_session_id", null)
-        monitorSwitch.isChecked = activeSession != null
+        monitorSwitch.isChecked = ScheduleHelper.isAnyLockActive(this) || ScheduleHelper.isEnabled(this)
         monitorSwitch.setOnCheckedChangeListener { _, isChecked ->
             if (isChecked) {
                 if (!startMonitorService()) {
                     monitorSwitch.isChecked = false
                 }
             } else {
-                stopMonitorService()
+                if (ScheduleHelper.isScheduleActiveNow(this)) {
+                    monitorSwitch.isChecked = true
+                    Toast.makeText(this, "Cannot turn off monitoring during daily schedule lock.", Toast.LENGTH_SHORT).show()
+                } else {
+                    stopMonitorService()
+                }
             }
         }
     }
@@ -91,6 +96,25 @@ class MainActivity : AppCompatActivity() {
             val m = (remaining % 3600) / 60
             val s = remaining % 60
             status.text = getString(R.string.session_active, String.format("%02d:%02d:%02d", h, m, s))
+        } else if (ScheduleHelper.isScheduleActiveNow(this)) {
+            val endStr = ScheduleHelper.formatTime(
+                ScheduleHelper.getEndHour(this),
+                ScheduleHelper.getEndMinute(this)
+            )
+            status.text = "Daily schedule active — unlocks at $endStr"
+            if (hasUsageAccess()) {
+                ContextCompat.startForegroundService(this, Intent(this, AppMonitorService::class.java))
+            }
+        } else if (ScheduleHelper.isEnabled(this)) {
+            val startStr = ScheduleHelper.formatTime(
+                ScheduleHelper.getStartHour(this),
+                ScheduleHelper.getStartMinute(this)
+            )
+            val endStr = ScheduleHelper.formatTime(
+                ScheduleHelper.getEndHour(this),
+                ScheduleHelper.getEndMinute(this)
+            )
+            status.text = "Daily schedule set: $startStr – $endStr"
         } else {
             status.text = getString(R.string.no_active_session)
         }

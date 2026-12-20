@@ -17,6 +17,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.phone.locker.R
+import com.phone.locker.ScheduleHelper
 
 /**
  * Shows all installed apps with uniform icons, Select All toggle, and checkboxes.
@@ -143,9 +144,7 @@ class AppSelectActivity : AppCompatActivity() {
     }
 
     private fun isSessionActive(): Boolean {
-        val sessionId = prefs.getString("active_session_id", null) ?: return false
-        val end = prefs.getLong("session_end_$sessionId", 0L)
-        return end == Long.MAX_VALUE || System.currentTimeMillis() < end
+        return ScheduleHelper.isAnyLockActive(this)
     }
 
     private fun loadInstalledApps(): List<AppEntry> {

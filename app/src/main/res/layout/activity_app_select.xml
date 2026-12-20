@@ -29,7 +29,7 @@
         android:textColor="@color/primary_dark"
         android:textSize="13sp"
         android:textStyle="bold"
-        android:text="Focus session is active — app list is locked until the session ends."
+        android:text="Locked during active focus session or daily schedule."
         android:visibility="gone" />
 
     <LinearLayout

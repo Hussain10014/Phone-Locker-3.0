@@ -19,6 +19,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 import com.phone.locker.R
+import com.phone.locker.ScheduleHelper
 import java.net.URLEncoder
 
 /**
@@ -264,9 +265,7 @@ class StudyBrowserActivity : AppCompatActivity() {
     }
 
     private fun isSessionActive(): Boolean {
-        val sessionId = prefs.getString("active_session_id", null) ?: return false
-        val end = prefs.getLong("session_end_$sessionId", 0L)
-        return end == Long.MAX_VALUE || System.currentTimeMillis() < end
+        return ScheduleHelper.isAnyLockActive(this)
     }
 
     private fun showManageSitesDialog() {
