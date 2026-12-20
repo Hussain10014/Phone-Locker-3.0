@@ -20,47 +20,6 @@
             android:textColor="@color/primary_dark"
             android:layout_marginBottom="16dp" />
 
-        <!-- Shorts & Reels Accessibility Service Status -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="2dp"
-            android:layout_marginBottom="12dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Shorts &amp; Reels Blocker Service"
-                    android:textSize="16sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/primary_dark"
-                    android:layout_marginBottom="6dp" />
-
-                <TextView
-                    android:id="@+id/accessibilityStatusText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Status: Not enabled"
-                    android:textSize="14sp"
-                    android:textColor="@color/text_secondary"
-                    android:layout_marginBottom="10dp" />
-
-                <Button
-                    android:id="@+id/btnEnableAccessibility"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Open Accessibility Settings" />
-            </LinearLayout>
-
-        </com.google.android.material.card.MaterialCardView>
-
         <!-- Strict Mode -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
