@@ -21,7 +21,7 @@
             android:layout_marginBottom="16dp" />
 
         <!-- Strict Mode -->
-        <com.google.android.material.card.CardView
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:cardCornerRadius="12dp"
@@ -58,10 +58,10 @@
                     android:text="@string/strict_mode" />
             </LinearLayout>
 
-        </com.google.android.material.card.CardView>
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- YouTube Shorts -->
-        <com.google.android.material.card.CardView
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:cardCornerRadius="12dp"
@@ -90,10 +90,10 @@
                     android:text="Block YouTube Shorts entirely" />
             </LinearLayout>
 
-        </com.google.android.material.card.CardView>
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- Instagram Reels -->
-        <com.google.android.material.card.CardView
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:cardCornerRadius="12dp"
@@ -122,10 +122,10 @@
                     android:text="Block Instagram Reels and Stories" />
             </LinearLayout>
 
-        </com.google.android.material.card.CardView>
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- Theme -->
-        <com.google.android.material.card.CardView
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:cardCornerRadius="12dp"
@@ -158,7 +158,7 @@
                     android:textSize="16sp" />
             </LinearLayout>
 
-        </com.google.android.material.card.CardView>
+        </com.google.android.material.card.MaterialCardView>
 
     </LinearLayout>
 

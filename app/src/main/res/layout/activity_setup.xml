@@ -26,7 +26,7 @@
             android:textSize="16sp"
             android:layout_marginBottom="24dp" />
 
-        <com.google.android.material.card.CardView
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:cardCornerRadius="12dp"
@@ -62,9 +62,9 @@
                     android:text="Grant Permission" />
             </LinearLayout>
 
-        </com.google.android.material.card.CardView>
+        </com.google.android.material.card.MaterialCardView>
 
-        <com.google.android.material.card.CardView
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:cardCornerRadius="12dp"
@@ -100,7 +100,7 @@
                     android:text="Grant Permission" />
             </LinearLayout>
 
-        </com.google.android.material.card.CardView>
+        </com.google.android.material.card.MaterialCardView>
 
         <Button
             android:id="@+id/btnContinue"
