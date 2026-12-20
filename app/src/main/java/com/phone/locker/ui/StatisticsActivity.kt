@@ -14,7 +14,8 @@ import java.util.Calendar
 /**
  * Screen time statistics matched closely to Android Digital Wellbeing:
  * queries exact UsageEvents from local midnight (00:00) to now,
- * and excludes home launchers and System UI.
+ * tracks per-activity state so multi-activity apps (WhatsApp, Chrome, Google)
+ * are never dropped on internal navigation, and excludes launchers/System UI.
  */
 class StatisticsActivity : AppCompatActivity() {
 
@@ -83,7 +84,10 @@ class StatisticsActivity : AppCompatActivity() {
         excludedPackages: Set<String>
     ): Map<String, Long> {
         val totals = mutableMapOf<String, Long>()
-        val activeSince = mutableMapOf<String, Long>()
+        // Per package: currently resumed activity class names
+        val openActivities = mutableMapOf<String, MutableSet<String>>()
+        // Per package: timestamp when the package transitioned from 0 -> 1 resumed activities
+        val pkgSessionStart = mutableMapOf<String, Long>()
 
         val events = try {
             usageStatsManager.queryEvents(startTime, endTime)
@@ -91,41 +95,55 @@ class StatisticsActivity : AppCompatActivity() {
             return emptyMap()
         }
 
+        fun closePackageSession(pkg: String, ts: Long) {
+            val start = pkgSessionStart.remove(pkg) ?: return
+            if (ts > start && pkg !in excludedPackages) {
+                totals[pkg] = (totals[pkg] ?: 0L) + (ts - start)
+            }
+        }
+
         val event = UsageEvents.Event()
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
             val pkg = event.packageName ?: continue
+            val cls = event.className ?: ""
             val ts = event.timeStamp
 
             when (event.eventType) {
                 UsageEvents.Event.ACTIVITY_RESUMED -> {
-                    activeSince[pkg] = ts
+                    val set = openActivities.getOrPut(pkg) { mutableSetOf() }
+                    val wasClosed = set.isEmpty()
+                    set.add(cls)
+                    if (wasClosed) {
+                        pkgSessionStart[pkg] = ts
+                    }
                 }
                 UsageEvents.Event.ACTIVITY_PAUSED,
                 UsageEvents.Event.ACTIVITY_STOPPED -> {
-                    val start = activeSince.remove(pkg)
-                    if (start != null && ts > start && pkg !in excludedPackages) {
-                        totals[pkg] = (totals[pkg] ?: 0L) + (ts - start)
+                    val set = openActivities[pkg]
+                    if (set != null) {
+                        set.remove(cls)
+                        if (set.isEmpty()) {
+                            closePackageSession(pkg, ts)
+                            openActivities.remove(pkg)
+                        }
+                    } else if (pkgSessionStart.containsKey(pkg)) {
+                        closePackageSession(pkg, ts)
                     }
                 }
                 UsageEvents.Event.SCREEN_NON_INTERACTIVE,
                 UsageEvents.Event.KEYGUARD_SHOWN -> {
-                    // Close out any active app sessions when the screen turns off / locks
-                    activeSince.forEach { (openPkg, start) ->
-                        if (ts > start && openPkg !in excludedPackages) {
-                            totals[openPkg] = (totals[openPkg] ?: 0L) + (ts - start)
-                        }
+                    pkgSessionStart.keys.toList().forEach { openPkg ->
+                        closePackageSession(openPkg, ts)
                     }
-                    activeSince.clear()
+                    openActivities.clear()
                 }
             }
         }
 
-        // Count currently open app up to now
-        activeSince.forEach { (openPkg, start) ->
-            if (endTime > start && openPkg !in excludedPackages) {
-                totals[openPkg] = (totals[openPkg] ?: 0L) + (endTime - start)
-            }
+        // Count any currently open app session up to now
+        pkgSessionStart.keys.toList().forEach { openPkg ->
+            closePackageSession(openPkg, endTime)
         }
 
         return totals
@@ -145,7 +163,6 @@ class StatisticsActivity : AppCompatActivity() {
             "android",
             "com.android.systemui"
         )
-        // Exclude all home launchers just like Digital Wellbeing does
         val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         val launchers = packageManager.queryIntentActivities(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
         launchers.forEach { info ->
