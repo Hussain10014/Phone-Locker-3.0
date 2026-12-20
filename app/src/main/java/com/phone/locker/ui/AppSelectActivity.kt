@@ -1,7 +1,7 @@
 package com.phone.locker.ui
 
 import android.content.Context
-import android.content.pm.ApplicationInfo
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.os.Bundle
@@ -150,9 +150,20 @@ class AppSelectActivity : AppCompatActivity() {
 
     private fun loadInstalledApps(): List<AppEntry> {
         val pm = packageManager
-        val installed = pm.getInstalledApplications(PackageManager.GET_META_DATA)
-        return installed
-            .filter { it.flags and ApplicationInfo.FLAG_SYSTEM == 0 && it.packageName != packageName }
+        val launchIntent = Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_LAUNCHER)
+        }
+        val homeIntent = Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_HOME)
+        }
+        val launcherPackages = pm.queryIntentActivities(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
+            .mapNotNull { it.activityInfo?.packageName }
+            .toSet()
+
+        return pm.queryIntentActivities(launchIntent, 0)
+            .mapNotNull { it.activityInfo?.applicationInfo }
+            .distinctBy { it.packageName }
+            .filter { it.packageName != packageName && it.packageName !in launcherPackages }
             .map {
                 AppEntry(
                     label = it.loadLabel(pm).toString(),
