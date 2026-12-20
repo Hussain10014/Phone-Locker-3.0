@@ -1,0 +1,22 @@
+buildscript {
+    ext {
+        compileSdkVersion = 34
+        minSdkVersion = 24
+        targetSdkVersion = 34
+        ndkVersion = "25.2.9519653"
+    }
+
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.5.0'
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.24'
+    }
+}
+
+task clean(type: Delete) {
+    delete rootProject.buildDir
+}

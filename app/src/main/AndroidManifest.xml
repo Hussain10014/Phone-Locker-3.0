@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractorRules="@xml/data_extractor_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.PhoneLocker"
+        tools:targetApi="31">
+
+        <!-- Main dashboard (launcher) -->
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="true"
+            android:theme="@style/Theme.PhoneLocker">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Full-screen blocking popup shown over blocked apps -->
+        <activity
+            android:name=".ui.LockPopupActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait"
+            android:taskAffinity=""
+            android:theme="@style/Theme.PhoneLocker.FullScreen" />
+
+        <!-- Setup Activity (first-run permissions) -->
+        <activity
+            android:name=".ui.SetupActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PhoneLocker.NoActionBar" />
+
+        <!-- Focus Session / Timer Activity -->
+        <activity
+            android:name=".ui.FocusTimerActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.PhoneLocker.FullScreen" />
+
+        <!-- Settings Activity -->
+        <activity
+            android:name=".ui.SettingsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PhoneLocker.AppCompat" />
+
+        <!-- YouTube Whitelist Activity -->
+        <activity
+            android:name=".ui.YouTubeChannelsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PhoneLocker.AppCompat" />
+
+        <!-- Focus Groups Activity -->
+        <activity
+            android:name=".ui.FocusGroupsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PhoneLocker.AppCompat" />
+
+        <!-- Statistics Activity -->
+        <activity
+            android:name=".ui.StatisticsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PhoneLocker.AppCompat" />
+
+        <!-- App Selection Activity -->
+        <activity
+            android:name=".ui.AppSelectActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PhoneLocker.AppCompat" />
+
+        <!-- Foreground service that watches the foreground app via UsageStats -->
+        <service
+            android:name=".services.AppMonitorService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+    </application>
+
+</manifest>
