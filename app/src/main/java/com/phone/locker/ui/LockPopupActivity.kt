@@ -9,12 +9,15 @@ import android.os.Looper
 import android.view.View
 import android.widget.Button
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.progressindicator.CircularProgressIndicator
 import com.phone.locker.R
 import com.phone.locker.services.AppMonitorService
 
-class LockPopupActivity : Activity() {
+class LockPopupActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_BLOCKED_PACKAGE = "blocked_package"
@@ -23,17 +26,25 @@ class LockPopupActivity : Activity() {
 
     private lateinit var blockedPackage: String
     private lateinit var appLabel: String
-    private var sessionEndTime: Long = 0
+    private var sessionStartTime: Long = 0L
+    private var sessionEndTime: Long = 0L
+    private var isStrictMode: Boolean = false
 
+    private lateinit var titleText: TextView
     private lateinit var messageText: TextView
     private lateinit var timerText: TextView
+    private lateinit var subTimerText: TextView
+    private lateinit var modeBadge: TextView
+    private lateinit var timerProgress: CircularProgressIndicator
+    private lateinit var blockedAppIcon: ImageView
+    private lateinit var unblockButton: Button
 
     private val handler = Handler(Looper.getMainLooper())
     private val tickRunnable = object : Runnable {
         override fun run() {
             updateCountdown()
             if (sessionEndTime != Long.MAX_VALUE && sessionEndTime > System.currentTimeMillis()) {
-                handler.postDelayed(this, 1000)
+                handler.postDelayed(this, 500)
             }
         }
     }
@@ -51,6 +62,20 @@ class LockPopupActivity : Activity() {
             AppMonitorService.EXTRA_SESSION_END_TIME,
             intent.getLongExtra(EXTRA_SESSION_END_TIME, System.currentTimeMillis())
         )
+
+        val prefs = getSharedPreferences("phone_locker_prefs", Context.MODE_PRIVATE)
+        val sessionId = prefs.getString("active_session_id", null)
+        sessionStartTime = if (sessionId != null) {
+            prefs.getLong("session_start_$sessionId", System.currentTimeMillis())
+        } else {
+            System.currentTimeMillis()
+        }
+        isStrictMode = if (sessionId != null) {
+            prefs.getBoolean("session_strict_$sessionId", false)
+        } else {
+            prefs.getBoolean("strict_mode", false)
+        }
+
         appLabel = try {
             packageManager.getApplicationInfo(blockedPackage, 0).loadLabel(packageManager).toString()
         } catch (e: Exception) {
@@ -71,50 +96,83 @@ class LockPopupActivity : Activity() {
     }
 
     private fun setupViews() {
-        val titleText = findViewById<TextView>(R.id.titleText)
+        modeBadge = findViewById(R.id.modeBadge)
+        blockedAppIcon = findViewById(R.id.blockedAppIcon)
+        titleText = findViewById(R.id.titleText)
         messageText = findViewById(R.id.messageText)
         timerText = findViewById(R.id.timerText)
-        val unblockButton = findViewById<Button>(R.id.unblockButton)
+        subTimerText = findViewById(R.id.subTimerText)
+        timerProgress = findViewById(R.id.timerProgress)
+        unblockButton = findViewById(R.id.unblockButton)
         val backButton = findViewById<ImageButton>(R.id.backButton)
 
-        titleText.text = "Focus Time!"
+        modeBadge.text = if (isStrictMode) "STRICT MODE" else "FOCUS SESSION"
+        titleText.text = "$appLabel is locked"
+
+        try {
+            val icon = packageManager.getApplicationIcon(blockedPackage)
+            blockedAppIcon.setImageDrawable(icon)
+        } catch (e: Exception) {
+            blockedAppIcon.setImageResource(R.mipmap.ic_launcher)
+        }
+
         updateCountdown()
 
         unblockButton.setOnClickListener {
-            if (sessionEndTime > System.currentTimeMillis()) {
-                Toast.makeText(this, "Wait until session ends for Strict Mode", Toast.LENGTH_SHORT).show()
+            if (sessionEndTime > System.currentTimeMillis() || sessionEndTime == Long.MAX_VALUE) {
+                goHome()
             } else {
                 finish()
             }
         }
 
         backButton.setOnClickListener {
-            goHome()
+            if (isStrictMode && (sessionEndTime > System.currentTimeMillis() || sessionEndTime == Long.MAX_VALUE)) {
+                Toast.makeText(this, "Locked in Strict Mode until session ends", Toast.LENGTH_SHORT).show()
+                goHome()
+            } else {
+                goHome()
+            }
         }
     }
 
     private fun updateCountdown() {
         if (sessionEndTime == Long.MAX_VALUE) {
-            messageText.text = "You've locked $appLabel during your focus session.\n\nEnd the session in Phone Locker to unlock it."
+            messageText.text = "End your stopwatch session in Phone Locker 3.0 to unlock $appLabel."
             timerText.text = "ACTIVE"
+            subTimerText.text = "Open-ended session"
+            timerProgress.progress = 1000
+            unblockButton.text = "Back to Home"
             return
         }
 
-        val remainingMs = sessionEndTime - System.currentTimeMillis()
+        val now = System.currentTimeMillis()
+        val remainingMs = sessionEndTime - now
         if (remainingMs > 0) {
             val totalSeconds = remainingMs / 1000
             val hours = totalSeconds / 3600
             val minutes = (totalSeconds % 3600) / 60
             val seconds = totalSeconds % 60
-            messageText.text = "You've locked $appLabel during your study session.\n\n${hours} hrs ${minutes} mins ${seconds} secs remaining until you can use it again."
+
+            val totalDurationMs = (sessionEndTime - sessionStartTime).coerceAtLeast(1L)
+            val progress = ((remainingMs.toDouble() / totalDurationMs.toDouble()) * 1000.0)
+                .toInt().coerceIn(0, 1000)
+            timerProgress.progress = progress
+
             timerText.text = if (hours > 0) {
                 String.format("%02d:%02d:%02d", hours, minutes, seconds)
             } else {
                 String.format("%02d:%02d", minutes, seconds)
             }
+            messageText.text = "Stay focused — $appLabel unlocks when the timer hits zero."
+            subTimerText.text = if (isStrictMode) "Strict Mode active" else "You've got this"
+            unblockButton.text = "Back to Home"
         } else {
-            messageText.text = "Session ended! You can now use $appLabel."
+            timerProgress.progress = 0
             timerText.text = "00:00"
+            messageText.text = "Session complete! You can now use $appLabel."
+            subTimerText.text = "Unlocked"
+            unblockButton.text = "Continue to $appLabel"
         }
     }
 
@@ -128,14 +186,11 @@ class LockPopupActivity : Activity() {
     }
 
     override fun onBackPressed() {
-        val prefs = getSharedPreferences("phone_locker_prefs", Context.MODE_PRIVATE)
-        val isStrictMode = prefs.getBoolean("strict_mode", false)
-
-        if (isStrictMode) {
+        if (isStrictMode && (sessionEndTime > System.currentTimeMillis() || sessionEndTime == Long.MAX_VALUE)) {
             Toast.makeText(this, "Back button disabled in Strict Mode", Toast.LENGTH_SHORT).show()
             return
         }
-        super.onBackPressed()
+        goHome()
     }
 
     override fun onResume() {
